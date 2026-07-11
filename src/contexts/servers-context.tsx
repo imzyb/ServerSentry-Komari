@@ -222,6 +222,7 @@ export function ServersProvider({
         onConnected: () => {
           setIsConnected(true);
           setReconnectCount(0);
+          fetchNodes();
         },
         onDisconnected: () => {
           setIsConnected(false);
@@ -236,9 +237,15 @@ export function ServersProvider({
           // 增量更新：仅当字段变化时创建新对象
           let anyChanged = false;
           for (const uuid of Object.keys(records)) {
+            const base: NodeBase | undefined = nodesMapRef.current[uuid];
+            if (!base || base.hidden) {
+              if (serverRefMap.current.has(uuid)) {
+                serverRefMap.current.delete(uuid);
+                anyChanged = true;
+              }
+              continue;
+            }
             const realtime: WsNodeRealtime = records[uuid] || {};
-            const base: NodeBase =
-              nodesMapRef.current[uuid] || ({ uuid } as NodeBase);
             const isOnline = online.includes(uuid);
 
             const prev = serverRefMap.current.get(uuid);
@@ -275,9 +282,10 @@ export function ServersProvider({
             }
           }
 
-          // 移除已从后端删除的节点（不再出现在 WebSocket records 中的 UUID）
+          // 移除已删除或隐藏的节点
           for (const uuid of serverRefMap.current.keys()) {
-            if (!(uuid in records)) {
+            const base: NodeBase | undefined = nodesMapRef.current[uuid];
+            if (!base || base.hidden || !(uuid in records)) {
               serverRefMap.current.delete(uuid);
               anyChanged = true;
             }
@@ -337,7 +345,7 @@ export function ServersProvider({
 
     wsHandler.connect();
     wsCleanupRef.current = wsHandler.cleanup;
-  }, [enableWebSocket, refreshInterval]);
+  }, [enableWebSocket, fetchNodes, refreshInterval]);
 
   // 手动刷新
   const refresh = useCallback(async () => {

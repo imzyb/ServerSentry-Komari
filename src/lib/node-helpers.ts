@@ -31,6 +31,7 @@ export interface NodeBase {
   arch?: string;
   ipv4?: string;
   ipv6?: string;
+  hidden?: boolean;
 }
 
 /**
@@ -67,7 +68,6 @@ export function createNodesMap(nodesData: unknown): Record<string, NodeBase> {
   const map: Record<string, NodeBase> = {};
 
   if (Array.isArray(nodesData)) {
-    // 如果是数组格式，转换为映射
     for (const node of nodesData) {
       if (node && typeof node.uuid === "string") {
         map[node.uuid] = {
@@ -81,11 +81,11 @@ export function createNodesMap(nodesData: unknown): Record<string, NodeBase> {
           arch: node.arch,
           ipv4: node.ipv4,
           ipv6: node.ipv6,
+          hidden: node.hidden === true,
         };
       }
     }
   } else if (typeof nodesData === "object" && nodesData !== null) {
-    // 如果是对象格式，直接使用
     for (const [uuid, node] of Object.entries(nodesData)) {
       if (node && typeof node.uuid === "string") {
         map[uuid] = {
@@ -99,6 +99,7 @@ export function createNodesMap(nodesData: unknown): Record<string, NodeBase> {
           arch: node.arch,
           ipv4: node.ipv4,
           ipv6: node.ipv6,
+          hidden: node.hidden === true,
         };
       }
     }
