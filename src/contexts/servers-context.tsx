@@ -132,6 +132,7 @@ export function ServersProvider({
 
       // 转换为 Server 对象并填充到 serverRefMap
       for (const [uuid, client] of Object.entries(nodesMap)) {
+        if (client.hidden) continue;
         const status = statusData[uuid];
         const server = convertClientToServer(client, status);
         serverRefMap.current.set(uuid, server);
@@ -270,6 +271,14 @@ export function ServersProvider({
                 isOnline
               );
               serverRefMap.current.set(uuid, created);
+              anyChanged = true;
+            }
+          }
+
+          // 移除已从后端删除的节点（不再出现在 WebSocket records 中的 UUID）
+          for (const uuid of serverRefMap.current.keys()) {
+            if (!(uuid in records)) {
+              serverRefMap.current.delete(uuid);
               anyChanged = true;
             }
           }
